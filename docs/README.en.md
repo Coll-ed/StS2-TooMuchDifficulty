@@ -1,4 +1,4 @@
-# StS2-NotEnoughDifficulty ("Still Not Hard Enough!") · Beta Port Branch
+# StS2-TooMuchDifficulty ("This Is Hard Enough!") · Beta Port Branch
 
 English | [中文](../README.md)
 
@@ -25,8 +25,8 @@ broadcast to every player.
 
 | Item | Value |
 |---|---|
-| Code | **67 `.cs` files / 9,988 lines / 16 directories** |
-| Change surface | **60 HarmonyPatch attributes** (~48 distinct game-side target methods), **313 logging sites** |
+| Code | **71 `.cs` files / 14,257 lines / 15 subdirectories** |
+| Change surface | **73 `[HarmonyPatch]` declarations / 76 Prefix·Postfix methods**, covering **62 distinct game-side (type + member) targets**; ~**380 logging calls** |
 | Localization | Full Chinese + English (every config field has a title and a description) |
 | Build quality | `dotnet build --no-incremental` — **0 errors, 0 warnings** |
 | Artifacts | `.dll + .pdb + .pck + .json`; the `.pck` is produced by our own `tools/MakePck` — **no Godot install needed** |
@@ -177,7 +177,7 @@ Implementation notes:
 
 ### 3. Double bosses and synthetic map nodes
 
-- **Per-act switches**: `Act1_DoubleBoss` … `Act4_DoubleBoss` (off by default).
+- **Per-act switches**: `Act1_DoubleBoss` … `Act4_DoubleBoss` (**all on by default**, matching the original mod's balanced setup).
 - **Stable sampling**: the second boss is drawn from that act's own pool (first one excluded) using an
   **FNV-1a stable hash** — it never consumes the game's RNG, so host and client compute the same result and
   save/load is consistent.
@@ -395,7 +395,7 @@ whether the map was recoloured as intended.
 
 ## 🛠️ Engineering highlights
 
-- **Robust patching**: 60 HarmonyPatch attributes, all isolated per class, plus a target-existence check script.
+- **Robust patching**: 73 `[HarmonyPatch]` declarations (76 Prefix/Postfix), all isolated per class, plus a target-existence check script.
 - **Determinism first**: stable hashing for double-boss picks; the roster only depends on synced data
   (seed + record) so both ends compute the same result — no new random source.
 - **Compatibility first**: layer and ownership decisions are all data-driven, and we shift acts instead of
@@ -428,13 +428,13 @@ whether the map was recoloured as intended.
 
 ### Requirements
 
-- Slay the Spire 2 **v0.113.1** (older builds are no longer supported: v0.113.1 renamed several native methods and this mod's patch surface has been rewritten for it)
-- [BaseLib](https://github.com/Alchyr/BaseLib-StS2) **3.4.7** (required, must match the game version)
+- Slay the Spire 2 **v0.114.0** (this mod's patch surface is rewritten for 0.114; older builds are no longer supported)
+- [BaseLib](https://github.com/Alchyr/BaseLib-StS2) **3.4.8** (required, must match the game version)
 
 ### Steps
 
-1. Get `NotEnoughDifficulty.dll` / `.pdb` / `.pck` / `.json`;
-2. Copy them together into `<game>\mods\NotEnoughDifficulty\`;
+1. Get `TooMuchDifficulty.dll` / `.pdb` / `.pck` / `.json`;
+2. Copy them together into `<game>\mods\TooMuchDifficulty\`;
 3. Start the game and enable the mod in the mod list.
 
 Logs: `%APPDATA%\SlayTheSpire2\logs\godot.log`.
@@ -450,9 +450,9 @@ Logs: `%APPDATA%\SlayTheSpire2\logs\godot.log`.
 #    <repo>\_refs\baselib\    <- BaseLib.dll
 #    <repo>\_refs\nuget-feed\ <- the four Godot 4.5.1 nupkgs
 # 2) Compile
-dotnet build --no-incremental          # output -> .\dist\
+dotnet build --no-incremental          # output -> .\dist\ (TooMuchDifficulty.dll / .pdb)
 # 3) Pack the .pck (localization etc.; no Godot needed)
-dotnet run --project tools\MakePck -- .\dist\NotEnoughDifficulty.pck NotEnoughDifficulty .\NotEnoughDifficulty (Get-ChildItem .\NotEnoughDifficulty\localization -Recurse -Filter *.json | % FullName)
+dotnet run --project tools\MakePck -- .\dist\TooMuchDifficulty.pck TooMuchDifficulty .\TooMuchDifficulty (Get-ChildItem .\TooMuchDifficulty\localization -Recurse -Filter *.json | % FullName)
 ```
 
 > See [`README-移植与构建.md`](README-移植与构建.md) for the differences from the upstream build.
@@ -469,8 +469,14 @@ dotnet run --project tools\MakePck -- .\dist\NotEnoughDifficulty.pck NotEnoughDi
 | ActComposition | Per-act double boss, hearth / shop between bosses, act-5 mode |
 | Act4_EncWeights / EventWeights / BossWeights | Act-4 pool weight mixing |
 | Act5Map | Whether act 5 uses the custom straight-line map |
+| Dread | Dread mode: whether this mod's acts stack boss dominions (on by default) |
 | Compat | Auto-shift when act 4 is taken; force source-act background over self-backed enemies |
 | BehaviorToggles / Speed | Behaviour switches, extra speed |
+
+> **Dread mode (new in 1.1.0)**: Act 4 carries the act boss's dominion in every combat room (both dominions when
+> its double boss is on); Act 5 Trial carries all three bosses' dominions in every room, Extreme carries only each
+> boss's own. Implemented with `ModHelper.SubscribeFor*StateHooks` + a `CreateRoom` seam, documented in
+> [`DREAD-DESIGN.md`](DREAD-DESIGN.md).
 
 ---
 

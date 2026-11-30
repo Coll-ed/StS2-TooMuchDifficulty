@@ -21,7 +21,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
-if (-not $SourceDir) { $SourceDir = Join-Path $repoRoot 'NotEnoughDifficultyCode' }
+if (-not $SourceDir) { $SourceDir = Join-Path $repoRoot 'TooMuchDifficultyCode' }
 if (-not $ApiDir) { $ApiDir = Join-Path (Split-Path -Parent (Split-Path -Parent $repoRoot)) '_tmp-inspect' }
 if (-not $ApiSts2) { $ApiSts2 = Join-Path $ApiDir 'sts2.api.txt' }
 if (-not $ApiBaseLib) { $ApiBaseLib = Join-Path $ApiDir 'BaseLib.api.txt' }

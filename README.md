@@ -1,4 +1,8 @@
-# StS2-NotEnoughDifficulty（还不够难！）· Beta 移植分支
+# StS2-TooMuchDifficulty（这足够难了！）· Beta 移植分支
+
+> **改名说明**：本仓库原名「还不够难！(Not Enough Difficulty)」，2026-11-30 起改名为「这足够难了！(Too Much Difficulty)」，
+> 模组 id 同步改为 TooMuchDifficulty。**旧 id 的存档内该模组配置不会迁移**（新 id 是一份新配置）。
+> 上游设计与原始实现仍归原作者，见下方分支身份。
 
 [English](docs/README.en.md) | 中文
 
@@ -8,7 +12,7 @@
 
 - **DeepSeek**（DeepSeek Harness / deepseek-flash）—— 本移植的 **AI 协作方**：代码通读与重构、
   把程序集 IL 的分析结论整理成可复用方法、实机问题排查（背景归属 / 名单漂移 / 火堆时序 / 自递归崩溃等），
-  以及仓库文档（README、37 条踩坑指南、待办与交接）的撰写与整理。
+  以及仓库文档（README、踩坑指南、待办与交接）的撰写与整理。
 **本分支**：`beta-0.111-port` —— **受原作者委托**进行的移植 + 扩展分支
 > - **适配环境**：StS2 **v0.113.1**（MegaDot / Godot 4.5.1）+ **BaseLib 3.4.8**（2026-11-21 起；v0.111.0 时期为 3.4.7）
 > - **移植**：[@Coll-ed](https://github.com/Coll-ed)；沿用上游 `LICENSE`
@@ -22,8 +26,8 @@
 
 | 项 | 数据 |
 |---|---|
-| 代码体量 | **67 个 `.cs` / 9,988 行 / 16 个目录** |
-| 改造深度 | **60 处 HarmonyPatch 标注**（约 48 个不同的游戏侧目标方法）、**313 处日志埋点** |
+| 代码体量 | **71 个 `.cs` / 14,257 行 / 15 个子目录** |
+| 改造深度 | **73 处 `[HarmonyPatch]` 声明 / 76 个 Prefix·Postfix**，覆盖 **62 个不同的游戏侧（类型+成员）目标**；约 **380 处日志调用**（Info/Warn/Error + DebugLog） |
 | 本地化 | 完整中英双语（配置项 title + description 全覆盖） |
 | 构建质量 | `dotnet build --no-incremental` **0 错误 0 警告** |
 | 交付形态 | `.dll + .pdb + .pck + .json`；`.pck` 由自研打包器 `tools/MakePck` **程序化生成**，无需安装 Godot |
@@ -140,13 +144,14 @@
 - **视觉与兼容**：本层战斗房统一使用精英图标，数量精确等于名单长度；
   仅在"本层属于本模组 **且** 坐标有落位"时接管取怪逻辑，其余情况交还原版。
 
-### 2. 第 5 幕 · 传奇 / 神话双档连战
+### 2. 第 5 幕 · 双档 BOSS 连战（考验＝传奇视觉 / 极限＝神话视觉）
 
-通过配置项 `Act5Difficulty` 切换两种模式：
+通过配置项 `Act5Difficulty`（**下拉框**，选项文字自带规则备注）切换两种模式：
 
-- **考验（Trial）**：先古之名 → 随机 BOSS ×2 → 最终 BOSS（当前分配），中间无火堆。
-- **神话（Extreme）**：循环选取"**进入本幕前未打过**"的 BOSS，第三场压轴作为最终 BOSS；
-  **火堆数 = 场数 − 1**（每两场之间插入一个火堆）。
+- **考验（Trial）**：先古之名 → 随机 BOSS ×2 → 最终 BOSS（当前分配），共 3 场，中间无火堆。
+- **极限（Extreme）**：把本局"**进入本幕前没打过**"的 BOSS **全部**排进来，**场数不设上限** ——
+  地图行数按场数加长，蛇形布局自动加栏、必要时缩小图标；两场之间夹一个火堆（火堆数 = 场数 − 1），
+  第 3 层那个压轴作为最终 BOSS。
 
 实现要点：
 
@@ -158,11 +163,11 @@
 - **伪装 BOSS**：显示 BOSS 图标与 Encounter，但**按小怪房结算**（小怪级奖励、不结束本幕）。
 - **收尾闸门**：仅当踩在最终 BOSS 节点（`IsAtFinalBossNode`）时才结束本幕 —— 与名单**解耦**，永不漂移。
 - **布局策略**：链位 ≤3 直线 / 4–6 分叉（火堆居中）/ ≥7 蛇形分栏；整条链等比缩放居中，不溢出地图。
-- **程序化特效**：BOSS 图标改色（传奇 = 黑金，神话 = 血色）、地图纹路光效流动。
+- **程序化特效**：BOSS 图标改色（考验档 = 黑金，极限档 = 血色）、地图纹路光效流动。
 
 ### 3. 双 Boss 与「合成节点」
 
-- **独立开关**：1~4 层各自配置 `Act1_DoubleBoss` … `Act4_DoubleBoss`（默认关闭）。
+- **独立开关**：1~4 层各自配置 `Act1_DoubleBoss` … `Act4_DoubleBoss`（**默认全开**，沿用旧版"最平衡那套"）。
 - **稳定抽样**：第二个 Boss 从该层池中排除首个后选出，采用 **FNV-1a 稳定散列** ——
   不吃游戏随机流，Host / Client 各自计算一致，读档一致。
 - **合成节点**：双 Boss 间可插入**合成火堆**（`InterBossHearth` 默认开）或**合成商店**
@@ -177,22 +182,24 @@
 - **地图纹路换色**：色相取自该 Act 地图美术的"**招牌色相**"（饱和度加权色相直方图峰值），
   而非 UI 近黑色；踩问号 / 商店 / 宝箱 / 火堆时恢复默认紫。底图着色集成于
   `ActModel.get_MapTopBg/MidBg/BotBg`（缓存键含色相），层变化时触发原版重挂。
-- **第 5 幕专属底图**：传奇 = 羊皮纸 + **每局随机**金色纹路（Run Seed 派生噪声）；
-  神话 = 血染风格（外围血液色、内部暗红 + 脉络，浓度由低频噪声控制）。
+- **第 5 幕专属底图**：考验档 = 羊皮纸 + **每局随机**金色纹路（Run Seed 派生噪声）；
+  极限档 = 血染风格（外围血液色、内部暗红 + 脉络，浓度由低频噪声控制）。
 
 ### 5. 难度系统
 
-- **新公式**（取代上游旧版"三层倍率链"）：血量 `1 + ActFloor × 0.1 × Y/100`、
-  伤害 `1 + ActFloor × 0.05 × X/100`；仅在启用对应层额外强化（`ActX_ExtraScaling`）时生效
-  （第 4/5 幕默认开启）。
+- **新公式**（取代上游旧版"三层倍率链"）：血量倍率 `1 + 总层数 × 0.1 × Y`、
+  伤害倍率 `1 + 总层数 × 0.05 × X`（**总层数 = `RunState.TotalFloor`，跨幕累计**；
+  默认 Y=0.5 / X=0.25）。仅在启用对应层额外强化（`ActX_ExtraScaling`）时生效
+  （第 4/5 幕默认开启，1~3 层默认关）。
 - **运行时 HP 补丁**：除出生设值外，还拦截**战斗中最大生命变更**（如 TestSubject 复活、ToughEgg 孵化、
   千足虫复活类 `Heal`/`SetMaxHp`），防止倍率被绕过。
 - **多模组聚合**：通过 `ModelDb.ActsByIndex` 聚合各层池子，整幕模组的 Act 变体同样计入。
 
 ### 6. 多人联机保障
 
-- **Ack-Based 配置同步**：Host 广播配置 → Client Apply 后回 Ack → **Host 收齐全 Ack 才开局**；
-  超时 / 失败会拒绝开局并弹窗提示，杜绝"不同配置开局"。`StartRunLobby` 与 `LoadRunLobby` 共用此流程。
+- **Ack-Based 配置同步**：Host 广播配置 → Client Apply 后回 Ack → **Host 收齐（1.5 s 超时）再开局**。
+  超时的成员按"**不参与同步**"放行（AI 队友 / 没装本模组 / 版本不同都属这类），照常开局、对方保留自己的配置，
+  只打 Warn —— 旧版"超时即拒绝开局并弹窗"会把单人带 AI 队友直接卡死，已按实测反馈改掉。
 - **确定性 Hash 兜底**：使 `ModelDb` Hash 计算确定化，消除 Mod 环境差异导致的握手失败（实验性）。
 - **本地开关隔离**：如"额外加速倍率"标记 `[ConfigSyncIgnore]`，允许每位玩家独立设置。
 
@@ -245,10 +252,41 @@
 
 | 文档 | 内容 |
 |---|---|
-| `杀戮尖塔2-mod写作踩坑指南.md` | **37 条实战坑 + 12 章方法论** |
+| `杀戮尖塔2-mod写作踩坑指南.md` | **15 章 / 78 个编号小节**（实测结论，含错过的版本） |
 | `待办与交接-第三阶段.md` | 进度 / 待办 / 硬事实（交接入口） |
 | `BossGauntlet-合成节点法-拆解笔记.md` | 地图插入自定义节点的完整手法 |
+| `docs/DREAD-DESIGN.md` | **恐惧模式适配的设计与接缝**（原版领域机制 / 多领域派发 / 已知限制 / 验证清单） |
 | `README-移植与构建.md` | 移植差异与离线构建步骤 |
+
+### 12. 恐惧模式（Dread）适配
+
+原版恐惧模式给每一幕挂一份 **BOSS 领域**（`DominionModel`）：整幕战斗都吃那个 BOSS 的负面被动，
+进 BOSS 房时摘掉。本模组的两幕是额外加出来的考验层，按更狠的口径接管：
+
+| 幕 | 这一场吃哪几份领域 |
+|---|---|
+| **第 4 幕 · 精英连战** | **所有战斗房**都吃本层 BOSS 的领域；这一层开了双 BOSS 则**同时吃 2 份**（连 BOSS 战本身也吃） |
+| **第 5 幕 · 考验档（3BOSS 连战）** | **每个房间同时**吃这 3 个 BOSS 的领域 |
+| **第 5 幕 · 极限档（挑战全 BOSS）** | 每个 BOSS 房**只**吃它自己那一份 |
+
+实现要点（`Dread/DreadDominionRuntime.cs`）：
+
+- **不造复合模型**，走游戏自带的模组扩展点
+  `ModHelper.SubscribeForCombatStateHooks / SubscribeForRunStateHooks`：把每个 BOSS 的领域
+  `MutableClone()` 一份、挂上 `RunState`，从订阅口子塞进钩子迭代 —— 完全是原版领域自己的逻辑。
+- **接缝选在 `RunManager.CreateRoom`（同步）**：`CombatRoom` 构造时会把当时的 `runState.Dominion`
+  交给 `CombatState`，所以"房间刚建好"是唯一能同时改到 run/combat 两侧的时机；点地图、奖励界面推进、
+  `EnterRoomDebug` 自己发房、事件里的战斗都走这一个入口。
+- **进 BOSS 房不摘**：前缀跳过原版 `DreadRunModel.RemoveDominionIfRoomIsBoss`（只在本模组的幕里跳过），
+  基础三幕行为不变。
+- **同一份领域只出现一次**：写进 `RunState.Dominion` 的那一份（HUD 显示用）不再进订阅列表，
+  避免一次迭代里出现两次把负面叠两遍。
+- 设置里单独一个开关 **「恐惧模式：本模组的幕叠加 BOSS 领域」**（`Dread_BossInfluence`，默认开）；
+  关掉 = 完全交回原版。
+- 日志：`[恐惧] act4（精英层） 这一场：领域 = X + Y（共 2 份，其中 1 份走订阅派发）`。
+
+> 兼容性：只在本模组自己的第 4/5 幕（含被占用时顺延后的幕）生效；非恐惧模式、基础三幕、
+> 别的模组的幕一律不碰。
 
 ---
 
@@ -261,7 +299,7 @@
 |---|---|---|---|---|
 | **第 1~3 幕** | 原版 | 原版 | 原版 | 原版（本模组完全不碰） |
 | **第 4 幕（精英连战）** | 取**本局主导来源层**那张地图美术（哪一层的未打精英最多就用哪一层） | 同主导来源层的篝火场景 | **逐场**用**敌人自己所属那一幕**的资产（连顶端 BOSS 也一样） | 同主导来源层；`AmbientSfx` 也切到该层的环境音 |
-| **第 5 幕（传奇 / 神话）** | **程序化重绘**：传奇=密林底图→羊皮纸+每局随机金纹；神话=巢穴底图→血染 | 取对应主题那一层的篝火场景 | 每个伪装 BOSS 按**自己的来源幕**；最终 BOSS 用本幕主题 | 环境音 = act3 那一套；每个 BOSS 播**它自己的 `CustomBgm`** |
+| **第 5 幕（考验 / 极限）** | **程序化重绘**：考验档=密林底图→羊皮纸+每局随机金纹；极限档=巢穴底图→血染 | 取对应主题那一层的篝火场景 | 每个伪装 BOSS 按**自己的来源幕**；最终 BOSS 用本幕主题 | 环境音 = act3 那一套；每个 BOSS 播**它自己的 `CustomBgm`** |
 
 **音乐上特意做的两件事**（否则抽到别层的 BOSS 会没声音）：
 
@@ -318,6 +356,7 @@
 | `[Settings]` / `[Slider]` | 设置页注入 | `Settings injection: slider row 'MO_ExtraSpeedMultiplierRow' inserted at index 6` |
 | `[ConfigSync]` | 联机同步状态 | 广播 / ack / 超时 / 拒绝开局的每一步 |
 | `[PatchScope]` | Patch 隔离 | `Patch class X failed (skipped)` |
+| `[恐惧]` | 恐惧模式领域叠加 | `[恐惧] act4（精英层） 这一场：领域 = X + Y（共 2 份，其中 1 份走订阅派发）` |
 
 ### 完整证据链示例
 
@@ -352,7 +391,7 @@
 
 ## 🛠️ 工程卖点总结
 
-- **稳健 Patch**：60 处 HarmonyPatch 标注，全部逐类隔离 + 目标存在性校验脚本。
+- **稳健 Patch**：73 处 `[HarmonyPatch]` 声明（76 个 Prefix/Postfix），全部逐类隔离 + 目标存在性校验脚本。
 - **确定性优先**：双 Boss 抽样用稳定散列，名单仅依赖同步数据（Seed + 战绩），多人两端计算一致，
   不引入新随机源。
 - **兼容优先**：层号 / 归属全按数据判定，遇占用自动顺延；与第三方背景钩子**合作而非覆盖**。
@@ -383,13 +422,13 @@
 
 ### 依赖
 
-- Slay the Spire 2 **v0.113.1**（更早版本不再受支持：v0.113.1 改了若干原版方法名，本模组的 patch 面已按它重写）
-- [BaseLib](https://github.com/Alchyr/BaseLib-StS2) **3.4.7**（必须，且需与游戏版本匹配）
+- Slay the Spire 2 **v0.114.0**（本模组的 patch 面按 0.114 重写过；更早版本不再受支持）
+- [BaseLib](https://github.com/Alchyr/BaseLib-StS2) **3.4.8**（必须，且需与游戏版本匹配）
 
 ### 步骤
 
-1. 下载 `NotEnoughDifficulty.dll` / `.pdb` / `.pck` / `.json`；
-2. 一起放入 `<游戏目录>\mods\NotEnoughDifficulty\`；
+1. 下载 `TooMuchDifficulty.dll` / `.pdb` / `.pck` / `.json`；
+2. 一起放入 `<游戏目录>\mods\TooMuchDifficulty\`；
 3. 启动游戏并在 Mod 列表启用。
 
 日志位于 `%APPDATA%\SlayTheSpire2\logs\godot.log`。
@@ -405,9 +444,9 @@
 #    <仓库根>\_refs\baselib\   ← BaseLib.dll
 #    <仓库根>\_refs\nuget-feed\ ← Godot 4.5.1 的 4 个 nupkg
 # 2) 编译
-dotnet build --no-incremental          # 产物 → .\dist\
+dotnet build --no-incremental          # 产物 → .\dist\（TooMuchDifficulty.dll / .pdb）
 # 3) 打包 .pck（本地化等资源；免装 Godot）
-dotnet run --project tools\MakePck -- .\dist\NotEnoughDifficulty.pck NotEnoughDifficulty .\NotEnoughDifficulty (Get-ChildItem .\NotEnoughDifficulty\localization -Recurse -Filter *.json | % FullName)
+dotnet run --project tools\MakePck -- .\dist\TooMuchDifficulty.pck TooMuchDifficulty .\TooMuchDifficulty (Get-ChildItem .\TooMuchDifficulty\localization -Recurse -Filter *.json | % FullName)
 ```
 
 > 与上游构建的差异见 [`README-移植与构建.md`](README-移植与构建.md)。
@@ -424,8 +463,14 @@ dotnet run --project tools\MakePck -- .\dist\NotEnoughDifficulty.pck NotEnoughDi
 | ActComposition | 各层双 boss、双 boss 间是否插火堆 / 商店、第 5 幕档位 |
 | Act4_EncWeights / EventWeights / BossWeights | 第 4 幕池子权重混合 |
 | Act5Map | 第 5 幕是否使用自定义直线地图 |
+| Dread | 恐惧模式：本模组的幕是否叠加 BOSS 领域（默认开） |
 | Compat | 第 4 幕被占用时自动顺延；自带背景的敌人是否强制按来源幕覆盖 |
 | BehaviorToggles / Speed | 行为开关、额外加速 |
+
+> **默认值口径**：2026-11-30 起，代码默认值对齐旧版「还不够难」实际在用的那一套
+> （`Y=0.5 / X=0.25`、1~4 层双 BOSS 全开、加速 1.2×、精英池 0.3/0.3/0.3），
+> 也就是作者总结的"目前最平衡的设置"。旧 id 的 `NotEnoughDifficulty.cfg` 会在首次启动时
+> **自动迁移**成新 id 的配置（`DebugLogging` 除外，统一关掉）。
 
 ---
 
@@ -438,6 +483,13 @@ dotnet run --project tools\MakePck -- .\dist\NotEnoughDifficulty.pck NotEnoughDi
 - 极端多 Mod 组合下，其他模组仍可能在读档链丢数据（本 Mod 已加防御兜底避免硬崩）。
 - 早期"地图边缘雾气"叠加层已**整文件删除**（`Act5/ActMapOverlay.cs`）：当前不会有雾气；
   想要"脉络流动"特效的话需要重新实现。
+- **恐惧模式的顶栏图标只显示一份领域**：原版 `NTopBarBossIcon` 只读 `RunState.Dominion`，
+  所以第 4 幕显示顶端 BOSS、第 5 幕考验档显示最终 BOSS；同时生效的另外几份只在日志里能看到。
+- **第 5 幕极限档场数很多时地图会变长**（行数 = 链位数 + 2，蛇形布局按栏位/缩放消化）。
+  布局缩放下限 0.4；到下限仍挤时会略微重叠并在日志里说明。
+- 恐惧模式适配**未跑过多人双端**（领域由种子 + BOSS 名单决定，理论上两端一致）；
+  设置里 `Act5Difficulty` 的**中文选项文字**来自 BaseLib 的本地化 key 规则，若显示成 `Trial / Extreme`
+  说明 key 没命中，属可见性问题、不影响功能。
 
 ---
 
@@ -445,6 +497,7 @@ dotnet run --project tools\MakePck -- .\dist\NotEnoughDifficulty.pck NotEnoughDi
 
 | 版本 / 提交 | 主要变化 |
 |---|---|
+| `2026-11-30 恐惧模式适配 + 默认值对齐旧版` | **恐惧模式（Dread）适配**：第 4 幕所有战斗房吃本层 BOSS 领域（开双 BOSS 则两份同时生效）；第 5 幕考验档每个房间同时吃 3 个 BOSS 的领域；极限档每个 BOSS 房只吃自己那份。实现走 `ModHelper.SubscribeFor*StateHooks` 多领域派发 + `CreateRoom` 接缝 + 跳过 `RemoveDominionIfRoomIsBoss`，并新增设置开关 `Dread_BossInfluence`。**默认值对齐旧版**「还不够难」实际配置（Y=0.5 / X=0.25、1~4 层双 BOSS 开、加速 1.2×、精英池 0.3/0.3/0.3、来源幕背景覆盖开），并把旧 id 的 cfg 做**一次性自动迁移**。同时修好 `.sln`、设置页标题（英文 `mod_title` 仍写着 Not Enough Difficulty）与本地化里过期的默认值说明。**同日追加**：`Act5Difficulty` 从 0/1 滑块改成**下拉框**（「考验（3BOSS 连战）」/「极限（挑战全 BOSS·无上限）」+ 规则说明）；**极限档取消场数上限**（没打过的 BOSS 全部排入，地图行数随场数加长、蛇形自动加栏）；恐惧模式开关补上逐条规则说明 |
 | `beta-0.111-port` | 移植到 beta v0.111.0 + BaseLib 3.4.7；**第 4 幕重制**为"确定名单 + 坐标落位"；**第 5 幕重制**（自研节点类 / 直线地图 / 传奇·神话双档 / 火堆 = 场数 − 1 / 仅最终 BOSS 收尾）；**战斗背景按来源幕**（改写 `parentAct`，兼容第三方）；**地图纹路按来源幕换色**（美术统计招牌色相）；**多模组共存**（层号数据判定、第 4 幕被占自动顺延 5/6、双 boss 支持模组 Act 变体）；并修掉移植过程中的 11 类实机问题 |
 | `d914963` | **修复：双 boss 之间的合成火堆"点不动"** —— 合成节点建在**网格外**（虚拟行 = boss 行 + 50），原版 `RecalculateTravelability` 只沿网格推导，永远算不到它们，于是节点停在 `Untravelable`、点击被 `NMapPoint.OnRelease` 的 `IsTravelable` 挡掉。改为在"玩家正站在第一个 BOSS 节点、且合成序列还没走完"时**自行把节点置为 `Travelable`**，其余情况明确置回 `Untravelable` |
 | `183f3d0` | **修复：合成火堆 / 第二个 BOSS 的进房转场动画（画圈 + 渐黑）** —— 之前把 `NMapScreen.TravelToMapCoord` **整个接管**（`return false` + 自己调 `EnterMapPointInternal`），而原版转场演出**全长在那个方法里**（`MapSplitVoteAnimation` 画圈 → 选中特效 + `wipe_map` 音效 → `RunManager.FadeOut` 渐黑 → 沿 `_paths` 逐点点亮 → 进房 → `FadeIn`），于是转场被一起删掉。改为**放行原版**，把接管点下移到确实必须改写的 `RunManager.EnterMapCoord`（原版那里是 `State.Map.GetPoint(coord).PointType`，网格外坐标解析为 `null`） |
@@ -498,7 +551,7 @@ dotnet run --project tools\MakePck -- .\dist\NotEnoughDifficulty.pck NotEnoughDi
 
 - **DeepSeek**（DeepSeek Harness / deepseek-flash）—— 本移植的 **AI 协作方**：代码通读与重构、
   把程序集 IL 的分析结论整理成可复用方法、实机问题排查（背景归属 / 名单漂移 / 火堆时序 / 自递归崩溃等），
-  以及仓库文档（README、37 条踩坑指南、待办与交接）的撰写与整理。
+  以及仓库文档（README、踩坑指南、待办与交接）的撰写与整理。
 **本分支**
 
 - [@Coll-ed](https://github.com/Coll-ed) —— beta v0.111.0 移植、第 4/5 幕重制、多模组共存改造、排查与文档。

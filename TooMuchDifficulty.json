@@ -1,0 +1,15 @@
+{
+  "id": "TooMuchDifficulty",
+  "name": "这足够难了！(Too Much Difficulty)",
+  "author": "Coll-ed",
+  "description": "扩展原版3层塔为5层塔，第4层全精英，第5层全boss，并添加额外自定义难度配置。Extends the original 3-act tower to 5 acts: Act 4 is all-elite, Act 5 is all-boss, with extra customizable difficulty settings.",
+  "version": "1.1.0",
+  "has_pck": true,
+  "has_dll": true,
+  "dependencies": [
+    {
+      "id": "BaseLib"
+    }
+  ],
+  "affects_gameplay": true
+}

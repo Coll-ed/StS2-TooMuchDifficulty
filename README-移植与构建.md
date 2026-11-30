@@ -1,4 +1,9 @@
-# NotEnoughDifficulty（还不够难）· 源码包
+# NotEnoughDifficulty（还不够难）· 源码包 · **历史文档（2026-09-13 打包记录）**
+
+> ⚠️ **本文档是改名前（NotEnoughDifficulty / 2026-09-13、目标 v0.111.0）的打包记录，目录名与命令都已过期。**
+> 当前构建方式、目录结构与安装步骤以根目录 [`README.md`](README.md) 为准：
+> 工程名 / 产物名都已是 **TooMuchDifficulty**，目标游戏 **v0.114.0**，BaseLib **3.4.8**，`.pck` 用
+> `tools\MakePck` 按 `dist\TooMuchDifficulty.pck` 生成。保留下文只为追溯当时的移植差异与离线构建约束。
 
 > 把《Slay the Spire 2》原版 **3 层塔扩成 5（+1）层**，并提供按层难度/地图/敌人池配置的 mod。
 > 本包是**源码 + 文档 + 自研工具**的干净副本（不含编译产物、不含游戏与 BaseLib 二进制）。
